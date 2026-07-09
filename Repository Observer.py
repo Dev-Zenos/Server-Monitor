@@ -146,7 +146,8 @@ class RepositoryObserver:
                             title="Error Alert", border_style="red"
                         ))
                     else:
-                        self.restartService()
+                        if not "up to date." in pull_result["message"]:
+                            self.restartService()
                 else:
                     console.print(Panel(
                         f"Pull failed, skipping package installation: {pull_result['message']}",
