@@ -224,6 +224,7 @@ def main():
 def cli():
 
     # If first arg is false, skip cli
+    print(sys.argv)
     if len(sys.argv) > 1 and not bool(sys.argv[1]):
         print("[green]Skipping CLI setup.[/green]")
         main()
