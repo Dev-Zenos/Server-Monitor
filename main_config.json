@@ -1,3 +1,1 @@
-{
-    "observers": []
-}
+{"observers": [{"observerId": "3115c4c199e7484baaef8539a42c1323", "repoPath": "/var/www/projects/File-Manager", "checkFrequency": 60, "commandPrefix": "", "codeEnvironment": "nodejs"}]}
