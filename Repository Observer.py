@@ -120,8 +120,12 @@ class RepositoryObserver:
                 return {"success": True, "message": "No new packages to install."}
 
     def restartService(self):
-        """Restart the service associated with this observer."""
-        restartCmd = subprocess.run(["sudo", "systemctl", "restart", self.serviceName])
+        restartCmd = subprocess.run(
+            ["sudo", "systemctl", "restart", self.serviceName],
+            capture_output=True,
+            text=True
+        )
+        
         if restartCmd.returncode != 0:
             console.print(Panel(f" Error occurred while restarting service: {restartCmd.stderr} ", title="Error Alert", border_style="red"))
         else:
