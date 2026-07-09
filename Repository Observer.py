@@ -222,6 +222,13 @@ def main():
  
 
 def cli():
+
+    # If first arg is false, skip cli
+    if len(sys.argv) > 1 and not bool(sys.argv[1]):
+        print("[green]Skipping CLI setup.[/green]")
+        main()
+        return
+
     print("[bold cyan]\n\n ----[ Repository Observer ] ---- \n\n[/bold cyan]")
     print("[yellow]Please enter the repository path:[/yellow]")
     repoPath = input().strip()
