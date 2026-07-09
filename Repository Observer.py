@@ -22,8 +22,9 @@ os.makedirs(os.path.join(SCRIPT_DIR, "Cache"), exist_ok=True)
 
 
 class RepositoryObserver:
-    def __init__(self, observerId, repoPath, codingEnvironment, frequency=60, commandPrefix=""):
+    def __init__(self, observerId, repoPath, serviceName, codingEnvironment, frequency=60, commandPrefix=""):
         self.repoPath = repoPath
+        self.serviceName = serviceName
         self.checkFrequency = frequency
         self.codeEnvironment = codingEnvironment
         self.commandPrefix = commandPrefix.split()
@@ -118,6 +119,14 @@ class RepositoryObserver:
             else:
                 return {"success": True, "message": "No new packages to install."}
 
+    def restartService(self):
+        """Restart the service associated with this observer."""
+        restartCmd = subprocess.run(["sudo", "systemctl", "restart", self.serviceName])
+        if restartCmd.returncode != 0:
+            console.print(Panel(f" Error occurred while restarting service: {restartCmd.stderr} ", title="Error Alert", border_style="red"))
+        else:
+            print(f"Service '{self.serviceName}' restarted successfully.")
+
     def run(self, stop_event=None):
         console.print(Panel(
             f"Starting observer '{self.observerId}' — checking every {self.checkFrequency}s",
@@ -136,6 +145,8 @@ class RepositoryObserver:
                             f"Package installation failed: {install_result['message']}",
                             title="Error Alert", border_style="red"
                         ))
+                    else:
+                        self.restartService()
                 else:
                     console.print(Panel(
                         f"Pull failed, skipping package installation: {pull_result['message']}",
@@ -190,7 +201,7 @@ def load_observers() -> list[RepositoryObserver]:
         seen_ids.add(observerId)
         seen_paths.add(repoPath)
  
-        observers.append(RepositoryObserver(observerId=observerId, repoPath=repoPath, codingEnvironment=entry.get("codeEnvironment"), frequency=entry.get("checkFrequency", 60), commandPrefix=entry.get("commandPrefix", "")))
+        observers.append(RepositoryObserver(observerId=observerId, repoPath=repoPath, serviceName=entry.get("serviceName"), codingEnvironment=entry.get("codeEnvironment"), frequency=entry.get("checkFrequency", 60), commandPrefix=entry.get("commandPrefix", "")))
  
     return observers
  
@@ -239,6 +250,13 @@ def cli():
         print("[yellow]Please enter the repository path:[/yellow]")
         repoPath = input().strip()
 
+    print("[yellow]Please enter the service name:[/yellow]")
+    serviceName = input().strip()
+    while not serviceName:
+        print("[red]\nInvalid service name. Please enter a valid name.\n.[/red]")
+        print("[yellow]Please enter the service name:[/yellow]")
+        serviceName = input().strip()
+
     print("[yellow]Please enter the frequency (in seconds, default 60):[/yellow]")
     frequency = input().strip()
     if not frequency:
@@ -269,6 +287,7 @@ def cli():
     config["observers"].append({
         "observerId": observerId,
         "repoPath": repoPath,
+        "serviceName": serviceName,
         "checkFrequency": frequency,
         "commandPrefix": commandPrefix,
         "codeEnvironment": codingEnvironment
