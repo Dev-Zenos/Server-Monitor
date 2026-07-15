@@ -55,8 +55,11 @@ manager = ConnectionManager()
 async def broadcaster_loop():
     while True:
         global SLEEP_TIME
-        systemStats = getSystemStats()
-        await manager.broadcast(systemStats)
+        try:
+            systemStats = getSystemStats()
+            await manager.broadcast(systemStats)
+        except Exception:
+            Better_Logging.error("broadcaster_loop iteration failed", exc_info=True)
         await asyncio.sleep(SLEEP_TIME)
 
 @asynccontextmanager
