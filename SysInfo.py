@@ -7,6 +7,9 @@ from contextlib import asynccontextmanager
 import time
 import psutil
 import json
+import subprocess
+import uuid
+from datetime import datetime, timezone
 
 
 #Have a possible schema for a fetch endpoint
@@ -14,6 +17,7 @@ import json
 SLEEP_TIME = 30
 CACHED_STATS = {}
 STATS_LOG_PATH = "./Logs/system_stats.jsonl"
+CRAWL_JOBS: dict[str, dict] = {}
 psutil.cpu_percent(interval=None, percpu=True) # warm up call
 
 
@@ -110,6 +114,53 @@ async def websocket_endpoint(websocket: WebSocket):
     except WebSocketDisconnect:
         manager.disconnect(websocket)
         
+async def run_crawl_job(job_id: str, url: str, collection_name: str, depth: int):
+    job = CRAWL_JOBS[job_id]
+    job["status"] = "queued"  # will flip to "running" once flock is acquired inside crawl.sh
+
+    proc = await asyncio.create_subprocess_exec(
+        "/usr/local/bin/crawl", url, collection_name, str(depth),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    job["status"] = "running"
+    job["pid"] = proc.pid
+
+    stdout, stderr = await proc.communicate()
+    job["finished_at"] = datetime.now(timezone.utc).isoformat()
+
+    if proc.returncode != 0:
+        job["status"] = "error"
+        job["error"] = stderr.decode(errors="replace")
+    else:
+        job["status"] = "done"
+        job["output"] = stdout.decode(errors="replace")
+
+@app.post("/web-crawl/")
+async def web_crawl(url: str, collection_name: str, depth: int = 0):
+    job_id = str(uuid.uuid4())
+    CRAWL_JOBS[job_id] = {
+        "status": "pending",
+        "url": url,
+        "collection_name": collection_name,
+        "depth": depth,
+        "started_at": datetime.now(timezone.utc).isoformat(),
+    }
+    asyncio.create_task(run_crawl_job(job_id, url, collection_name, depth))
+    return {"message": "Crawl queued", "job_id": job_id}
+
+@app.get("/crawl-status/{job_id}")
+async def crawl_status(job_id: str):
+    job = CRAWL_JOBS.get(job_id)
+    if not job:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown job_id")
+    return job
+
+@app.get("/crawl-status/")
+async def all_crawl_statuses():
+    return CRAWL_JOBS
+
+   
 @app.get("/stats")
 async def get_cached_stats():
     return CACHED_STATS
