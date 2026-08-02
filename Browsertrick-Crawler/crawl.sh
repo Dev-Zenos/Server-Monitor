@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 #https://crawler.docs.browsertrix.com/user-guide/
 
 if [ "$#" -ne 3 ]; then
@@ -72,4 +73,5 @@ else
     echo "Upload failed (HTTP $HTTP_STATUS):"
     cat /tmp/upload_response.json 2>/dev/null
     rm -f /tmp/upload_response.json
+    exit 1
 fi
