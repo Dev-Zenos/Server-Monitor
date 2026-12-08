@@ -11,6 +11,7 @@ fi
 WEBSITE_LINK=$1
 COLLECTION_NAME=$2
 DEPTH=$3
+TOKEN=""
 
 # --- Queue lock: if another crawl is running, wait for it to finish ---
 LOCK_DIR="/var/lock/crawl-script"
@@ -59,7 +60,7 @@ docker "${DOCKER_ARGS[@]}"
 echo "Docker command finished. Uploading to server..."
 HTTP_STATUS=$(curl -o /tmp/upload_response.json -w "%{http_code}" -X POST "http://192.168.0.42:3000/upload" \
     -H "Content-Type: application/octet-stream" \
-    -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjoiWmVub3MiLCJ1c2VySWQiOiJmZDM0ODA1NS03MjUyLTQzZDktOGI2YS1lMzFjYzg3MWMwNDciLCJrZXlJZCI6IjFlNGI1YzQ5LWY2ZWItNGIxMS1hYzM4LWQwMWM4YWVmOGQ2MCIsInBlcm1pc3Npb25zIjp7InJlYWQiOlsiV2ViLUFyY2hpdmUiXSwid3JpdGUiOlsiV2ViLUFyY2hpdmUiXX0sImFsbG93ZWRJUHMiOlsiMTkyLjE2OC4wLjE3NiJdLCJjcmVhdGVkQXQiOjE3ODUzNjkxNTE1NDEsImlhdCI6MTc4NTM2OTE1M30.CN66WCtSkOVWcv_YJao5LjzGUhxbZjU7aIt8-IYZGkg" \
+    -H "Authorization: Bearer ${TOKEN}" \
     -H "X-Filename: ${COLLECTION_NAME}_$(date +%Y%m%d-%H%M%S).wacz" \
     -H "X-Bucket: Web-Archive" \
     -T "${TARGET_DIR}/collections/${COLLECTION_NAME}/${COLLECTION_NAME}.wacz")
